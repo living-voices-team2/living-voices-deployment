@@ -149,3 +149,32 @@ services:
       timeout: 3s
       retries: 12
       start_period: 90s
+
+
+  notification-service:
+    build:
+      context: ../../notification-service
+      dockerfile: ../living-voices-deployment/docker/Compose.App.Dockerfile
+    restart: on-failure
+    depends_on:
+      - postgres
+      - rabbitmq
+      - keycloak
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/notification
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_FLYWAY_CONNECT_RETRIES: "10"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: user
+      SPRING_RABBITMQ_PASSWORD: password
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/LivingVoices
+    ports:
+      - "9004:9004"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9004/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 90s
+

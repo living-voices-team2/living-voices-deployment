@@ -1,0 +1,47 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edge-service
+spec:
+  selector:
+    matchLabels: {app: edge-service}
+  template:
+    metadata:
+      labels: {app: edge-service}
+    spec:
+      containers:
+        - name: edge-service
+          image: edge-service
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 9000}
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=60 -XX:ActiveProcessorCount=2"
+            - name: SPRING_DATA_REDIS_HOST
+              value: "redis"
+            - name: KEYCLOAK_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef: {name: platform-credentials, key: edge-client-secret}
+            - name: RECORDING_SERVICE_URL
+              value: "http://recording-service"
+            - name: TRANSCRIPTION_SERVICE_URL
+              value: "http://transcription-service"
+            - name: DICTIONARY_SERVICE_URL
+              value: "http://dictionary-service"
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 700Mi}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 10
+          lifecycle:
+            preStop:
+              exec: {command: [sh, -c, "sleep 5"]}

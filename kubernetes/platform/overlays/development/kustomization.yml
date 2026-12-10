@@ -1,0 +1,13 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+secretGenerator:
+  - name: platform-credentials
+    literals:
+      - db-username=user
+      - db-password=password
+      - rabbitmq-username=user
+      - rabbitmq-password=password
+      - keycloak-admin-password=password
+      - edge-client-secret=living-voices-dev-edge-secret

@@ -1,4 +1,3 @@
-
 {
   "realm": "LivingVoices",
   "enabled": true,
@@ -10,6 +9,12 @@
       },
       {
         "name": "committee"
+      },
+      {
+        "name": "transcriber"
+      },
+      {
+        "name": "translator"
       }
     ]
   },
@@ -28,7 +33,9 @@
           "temporary": false
         }
       ],
-      "realmRoles": ["learner"]
+      "realmRoles": [
+        "learner"
+      ]
     },
     {
       "username": "committee1",
@@ -44,7 +51,47 @@
           "temporary": false
         }
       ],
-      "realmRoles": ["committee"]
+      "realmRoles": [
+        "committee"
+      ]
+    },
+    {
+      "username": "transcriber1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Transcriber",
+      "lastName": "Test",
+      "email": "transcriber1@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-only-transcriber-123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "learner",
+        "transcriber"
+      ]
+    },
+    {
+      "username": "translator1",
+      "enabled": true,
+      "emailVerified": true,
+      "firstName": "Translator",
+      "lastName": "Test",
+      "email": "translator1@example.com",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "dev-only-translator-123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": [
+        "learner",
+        "translator"
+      ]
     }
   ],
   "clients": [

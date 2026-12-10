@@ -22,3 +22,13 @@ curl --fail http://localhost:9000/actuator/health/readiness
 ```
 
 Open `http://localhost:9000/oauth2/authorization/keycloak` in your browser, then open `http://localhost:9000/dictionary/entries` in that session. To run the readiness check from a fresh checkout without the Tilt UI, use `tilt ci --context living-voices --timeout=15m`. Its port forwards end when it exits. To pause the cluster after closing Tilt, run `minikube stop -p living-voices`.
+
+### Verify the authenticated dictionary flow
+
+With Tilt running and the local Keycloak hostname configured, run the following from the deployment repository with Python 3 and the `requests` package installed.
+
+```bash
+python3 scripts/verify-edge.py
+```
+
+The check signs in with the two test accounts from the development realm. It expects Edge to reject a write without a CSRF header, then creates a test recording and dictionary entry using the CSRF cookie and header. It verifies learner access before and after the committee member revokes consent. Each successful run leaves one revoked test recording and its entry in the local database.

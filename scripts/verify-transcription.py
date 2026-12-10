@@ -1,0 +1,190 @@
+import base64
+import io
+import os
+import runpy
+import time
+import wave
+from pathlib import Path
+
+import requests
+
+helpers = runpy.run_path(
+    str(Path(__file__).with_name("verify-edge.py"))
+)
+
+sign_in = helpers["sign_in"]
+expect = helpers["expect"]
+
+EDGE = "http://localhost:9000"
+RECORDINGS = f"{EDGE}/recording/recordings"
+WORK = f"{EDGE}/transcription/work"
+
+def csrf(session):
+    token = session.cookies.get(
+        "XSRF-TOKEN",
+        domain="localhost.local",
+        path="/"
+    )
+    if not token:
+        raise SystemExit("Missing CSRF cookie")
+    return {"X-XSRF-TOKEN": token}
+
+with requests.Session() as committee, \
+     requests.Session() as transcriber, \
+     requests.Session() as translator:
+
+    sign_in(committee, "committee1")
+    sign_in(transcriber, "transcriber1")
+    sign_in(translator, "translator1")
+
+    audio = io.BytesIO()
+
+    with wave.open(audio, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(8000)
+        wav.writeframes(bytes(1600))
+
+    recording = expect(
+        committee.post(
+            RECORDINGS,
+            headers=csrf(committee),
+            json={
+                "title": "Docker Compose transcription test",
+                "languageId": int(os.environ["LV_LANGUAGE_ID"]),
+                "recording": base64.b64encode(
+                    audio.getvalue()
+                ).decode("ascii"),
+                "consentGranted": True,
+                "isPublic": True
+            },
+            timeout=15
+        ),
+        201,
+        "Create recording through Edge"
+    ).json()
+
+    recording_id = recording["id"]
+    work = None
+
+    for attempt in range(10):
+        response = transcriber.get(WORK, timeout=10)
+        response.raise_for_status()
+
+        work = next(
+            (
+                item for item in response.json()
+                if item["recordingId"] == recording_id
+                and "TRANSCRIPTION" in item["availableTypes"]
+            ),
+            None
+        )
+
+        if work:
+            break
+
+        time.sleep(1)
+
+    if not work:
+        raise SystemExit("RabbitMQ work creation failed")
+
+    print("RabbitMQ work creation: PASS")
+
+    work_url = f"{WORK}/{work['id']}"
+
+    expect(
+        translator.post(
+            work_url + "/claim",
+            headers=csrf(translator),
+            json={"type": "TRANSLATION"},
+            timeout=10
+        ),
+        409,
+        "Reject premature translation"
+    )
+
+    expect(
+        transcriber.post(
+            work_url + "/claim",
+            headers=csrf(transcriber),
+            json={"type": "TRANSCRIPTION"},
+            timeout=10
+        ),
+        200,
+        "Claim transcription"
+    )
+
+    expect(
+        transcriber.put(
+            work_url + "/transcription",
+            headers=csrf(transcriber),
+            json={"content": "Living Voices test transcription"},
+            timeout=10
+        ),
+        200,
+        "Submit transcription"
+    )
+
+    expect(
+        translator.post(
+            work_url + "/claim",
+            headers=csrf(translator),
+            json={"type": "TRANSLATION"},
+            timeout=10
+        ),
+        200,
+        "Claim translation"
+    )
+
+    expect(
+        translator.put(
+            work_url + "/translation",
+            headers=csrf(translator),
+            json={"content": "Traduccion de prueba"},
+            timeout=10
+        ),
+        200,
+        "Submit translation"
+    )
+
+    completed = expect(
+        translator.get(work_url, timeout=10),
+        200,
+        "Retrieve completed work"
+    ).json()
+
+    assert completed["transcribedText"] == \
+        "Living Voices test transcription"
+
+    assert completed["translatedText"] == \
+        "Traduccion de prueba"
+
+    print("Verify saved content: PASS")
+
+    expect(
+        committee.put(
+            f"{RECORDINGS}/{recording_id}/consent",
+            headers=csrf(committee),
+            json={
+                "consentGranted": False,
+                "isPublic": True
+            },
+            timeout=10
+        ),
+        200,
+        "Revoke consent"
+    )
+
+    expect(
+        transcriber.get(work_url, timeout=10),
+        403,
+        "Deny transcriber after revocation"
+    )
+
+    expect(
+        translator.get(work_url, timeout=10),
+        403,
+        "Deny translator after revocation"
+    )
+
+    print("ALL TRANSCRIPTION INTEGRATION CHECKS PASSED")

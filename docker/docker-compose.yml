@@ -39,3 +39,113 @@ services:
       - ../keycloak:/opt/keycloak/data/import
     ports:
       - "8080:8080"
+
+
+  recording-service:
+    build:
+      context: ../../recording-service
+      dockerfile: ../living-voices-deployment/docker/Compose.App.Dockerfile
+    restart: on-failure
+    depends_on:
+      - postgres
+      - rabbitmq
+      - keycloak
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/recording
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_FLYWAY_CONNECT_RETRIES: "10"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: user
+      SPRING_RABBITMQ_PASSWORD: password
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/LivingVoices
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9001/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 90s
+
+  transcription-service:
+    build:
+      context: ../../transcription-service
+      dockerfile: ../living-voices-deployment/docker/Compose.App.Dockerfile
+    restart: on-failure
+    depends_on:
+      - postgres
+      - rabbitmq
+      - keycloak
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/transcription
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_FLYWAY_CONNECT_RETRIES: "10"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: user
+      SPRING_RABBITMQ_PASSWORD: password
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/LivingVoices
+      RECORDING_SERVICE_URL: http://recording-service:9001
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9002/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 90s
+
+  dictionary-service:
+    build:
+      context: ../../dictionary-service
+      dockerfile: ../living-voices-deployment/docker/Compose.App.Dockerfile
+    restart: on-failure
+    depends_on:
+      - postgres
+      - rabbitmq
+      - keycloak
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dictionary
+      SPRING_DATASOURCE_USERNAME: user
+      SPRING_DATASOURCE_PASSWORD: password
+      SPRING_FLYWAY_CONNECT_RETRIES: "10"
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_USERNAME: user
+      SPRING_RABBITMQ_PASSWORD: password
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/LivingVoices
+      RECORDING_SERVICE_URL: http://recording-service:9001
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9003/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 90s
+
+  edge-service:
+    build:
+      context: ../../edge-service
+      dockerfile: ../living-voices-deployment/docker/Compose.App.Dockerfile
+    restart: on-failure
+    depends_on:
+      keycloak:
+        condition: service_started
+      redis:
+        condition: service_started
+      recording-service:
+        condition: service_healthy
+      transcription-service:
+        condition: service_healthy
+      dictionary-service:
+        condition: service_healthy
+    environment:
+      KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-living-voices-dev-edge-secret}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_KEYCLOAK_ISSUER_URI: http://keycloak:8080/realms/LivingVoices
+      RECORDING_SERVICE_URL: http://recording-service:9001
+      TRANSCRIPTION_SERVICE_URL: http://transcription-service:9002
+      DICTIONARY_SERVICE_URL: http://dictionary-service:9003
+    ports:
+      - "9000:9000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/actuator/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 90s

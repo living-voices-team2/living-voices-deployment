@@ -1,7 +1,7 @@
 
 # Living Voices Deployment
 
-Shared development infrastructure for the Living Voices project.
+Shared development infrastructure and application deployment for the Living Voices project.
 
 [Run the Sprint 2 Kubernetes environment with Tilt](docs/local-kubernetes.md)
 
@@ -9,7 +9,8 @@ Shared development infrastructure for the Living Voices project.
 
 - Docker Desktop
 - Docker Compose
-- Java 21
+- Java 21 (for host-based development and Tilt)
+- Python 3 (for integration verification)
 - Git
 - HTTPie or cURL
 
@@ -33,15 +34,84 @@ Open Notepad as Administrator and edit:
 
 Add the hostname entry and save the file.
 
-## 2. Start the Platform
+## 2. Start the Application with Docker Compose
 
-From the root of this repository, run:
+Clone these repositories into the same parent directory:
 
-    docker compose -f docker/docker-compose.yml up -d
+- living-voices-deployment
+- edge-service
+- recording-service
+- transcription-service
+- dictionary-service
 
-Verify that all containers are running:
+From the deployment repository root, run:
+
+    docker compose -f docker/docker-compose.yml up --build -d --wait
+
+Docker Compose builds the Java applications directly from source.
+No manual Java application startup is required.
+
+Verify container status:
 
     docker compose -f docker/docker-compose.yml ps
+
+Verify gateway health:
+
+    curl http://localhost:9000/actuator/health
+
+### Application Services
+
+| Service | Internal Host | Port |
+|---|---|---|
+| Edge | edge-service | 9000 |
+| Recording | recording-service | 9001 |
+| Transcription | transcription-service | 9002 |
+| Dictionary | dictionary-service | 9003 |
+
+Business service requests are routed through Edge.
+
+### Integration Verification
+
+Install the Python dependency:
+
+    python3 -m pip install requests
+
+Run the verification:
+
+    bash scripts/verify-compose.sh
+
+The verification script prepares a development language fixture
+and checks:
+
+- Keycloak authentication
+- CSRF protection
+- Recording registration with audio
+- RabbitMQ work creation
+- Transcription claiming and submission
+- Translation claiming and submission
+- Dictionary creation, retrieval, and search
+- Consent revocation and access restrictions
+
+Expected final output:
+
+    ===== ALL INTEGRATION CHECKS PASSED =====
+
+All 26 checks passed in both an existing environment and a
+fresh environment using previously built application images.
+
+### Current Limitations
+
+Notification Service is not yet included.
+Recording and Transcription communicate directly through RabbitMQ.
+
+The verification script inserts a development language fixture
+because recording registration requires an existing language ID.
+
+### Infrastructure-Only Development
+
+To start only infrastructure:
+
+    docker compose -f docker/docker-compose.yml up -d postgres redis rabbitmq keycloak
 
 ## 3. Platform Services
 
@@ -175,11 +245,11 @@ Verify the Keycloak issuer:
 
 ## 7. Stop the Platform
 
-Stop all platform containers without removing them:
+Stop all application and infrastructure containers without removing them:
 
     docker compose -f docker/docker-compose.yml stop
 
-Restart the platform:
+Restart the application and infrastructure:
 
     docker compose -f docker/docker-compose.yml up -d
 

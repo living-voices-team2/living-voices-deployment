@@ -1,6 +1,10 @@
 """Exercise the local Living Voices deployment through its public gateway."""
 
 import json
+import os
+import base64
+import io
+import wave
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -51,7 +55,21 @@ def sign_in(session, username):
 def verify(committee, learner):
     recordings = f"{EDGE}/recording/recordings"
     entries = f"{EDGE}/dictionary/entries"
-    recording = {"title": "LV-108 verification", "language": "en", "isPublic": True, "consentGranted": True}
+    audio = io.BytesIO()
+
+    with wave.open(audio, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(8000)
+        wav.writeframes(bytes(1600))
+
+    recording = {
+        "title": "LV-108 verification",
+        "languageId": int(os.environ["LV_LANGUAGE_ID"]),
+        "recording": base64.b64encode(audio.getvalue()).decode("ascii"),
+        "isPublic": True,
+        "consentGranted": True
+    }
     expect(committee.post(recordings, json=recording, timeout=10), 403, "Write without CSRF header")
     token = committee.cookies.get("XSRF-TOKEN", domain="localhost.local", path="/")
     if not token:

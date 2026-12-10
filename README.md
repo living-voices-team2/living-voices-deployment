@@ -3,6 +3,8 @@
 
 Shared development infrastructure for the Living Voices project.
 
+[Run the Sprint 2 Kubernetes environment with Tilt](docs/local-kubernetes.md)
+
 ## Prerequisites
 
 - Docker Desktop

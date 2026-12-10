@@ -1,0 +1,8 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../platform/overlays/development
+  - ../../apps/edge-service/overlays/development
+  - ../../apps/recording-service/overlays/development
+  - ../../apps/transcription-service/overlays/development
+  - ../../apps/dictionary-service/overlays/development

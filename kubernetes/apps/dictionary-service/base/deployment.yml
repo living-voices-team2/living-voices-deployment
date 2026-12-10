@@ -1,0 +1,54 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dictionary-service
+spec:
+  selector:
+    matchLabels: {app: dictionary-service}
+  template:
+    metadata:
+      labels: {app: dictionary-service}
+    spec:
+      containers:
+        - name: dictionary-service
+          image: dictionary-service
+          imagePullPolicy: IfNotPresent
+          ports:
+            - {name: http, containerPort: 9003}
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=60 -XX:ActiveProcessorCount=2"
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://postgres:5432/dictionary"
+            - name: SPRING_DATASOURCE_USERNAME
+              valueFrom:
+                secretKeyRef: {name: platform-credentials, key: db-username}
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: platform-credentials, key: db-password}
+            - name: SPRING_RABBITMQ_HOST
+              value: "rabbitmq"
+            - name: SPRING_RABBITMQ_USERNAME
+              valueFrom:
+                secretKeyRef: {name: platform-credentials, key: rabbitmq-username}
+            - name: SPRING_RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: platform-credentials, key: rabbitmq-password}
+            - name: RECORDING_SERVICE_URL
+              value: "http://recording-service"
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 700Mi}
+          startupProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /actuator/health/readiness, port: http}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /actuator/health/liveness, port: http}
+            periodSeconds: 10
+          lifecycle:
+            preStop:
+              exec: {command: [sh, -c, "sleep 5"]}

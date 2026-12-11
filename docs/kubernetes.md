@@ -170,3 +170,91 @@ and automatic recovery of synchronous communication.
 
 These measurements describe the tested local environment
 and do not establish production availability guarantees.
+
+## Final Sprint 2 Verification — December 11, 2026
+
+All seven repositories were cloned from their main branches
+into a separate development directory.
+
+Verification results:
+
+- Seven clean GitHub repository clones.
+- Kubernetes server-side manifest validation passed.
+- Docker Compose configuration validation passed.
+- All five application images rebuilt successfully from source.
+- All nine Kubernetes workloads reached Ready status.
+- Zero pod restarts during the verification.
+- Edge readiness returned HTTP 200.
+- All 29 Kubernetes integration checks passed.
+- HPA reported CPU utilization of 10% against a 70% target.
+- All three RabbitMQ queues had one active consumer.
+- Zero ready or unacknowledged RabbitMQ messages.
+- All six existing main-branch GitHub Actions workflows passed.
+
+The full integration output is available in
+evidence/kubernetes/lv-friday-integration.log.
+
+This verification used freshly cloned source code but reused
+the existing Kubernetes platform and persistent database.
+Independent verification on another team member's machine
+remains a separate requirement.
+
+## Reproducing the Demonstrations
+
+Run these demonstrations only in the local development
+environment with Tilt running.
+
+First prepare the development fixtures:
+
+    bash scripts/verify-kubernetes.sh
+
+### Self-Healing
+
+The script requires exactly two ready replicas of
+Transcription Service and Dictionary Service.
+
+Temporarily disable Dictionary HPA reconciliation before
+manually scaling Dictionary Service. Restore the HPA
+after completing the demonstration.
+
+Wait for both replicas of each deployment to become ready
+before executing:
+
+    python3 scripts/demonstrations/self-healing.py
+
+Restore the normal replica configuration afterward.
+
+### Degradation and Recovery
+
+Run with one ready Dictionary Service replica and one
+ready Recording Service replica:
+
+    python3 scripts/demonstrations/degradation.py
+
+The script requires the English language fixture and
+creates synthetic recording and dictionary data.
+
+The dictionary entry uses a synthetic transcription
+reference. This demonstration verifies recording access,
+safe degradation and recovery, rather than transcription
+referential integrity.
+
+The script restores Recording Service in a finally block.
+
+### Rolling Update
+
+The load-test script must execute inside Kubernetes.
+
+It uses eight concurrent workers and sends authenticated
+requests to Transcription Service for approximately
+60 seconds.
+
+Supply the development transcriber password through
+the LV_LOAD_PASSWORD environment variable.
+
+Scale Transcription Service to two ready replicas before
+starting the load test, and initiate a rolling restart
+while requests are running.
+
+Restore the original preStop hook and replica configuration
+after completing the comparison.

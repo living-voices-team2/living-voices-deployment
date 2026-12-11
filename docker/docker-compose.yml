@@ -134,6 +134,8 @@ services:
         condition: service_healthy
       dictionary-service:
         condition: service_healthy
+      notification-service:
+        condition: service_healthy
     environment:
       KEYCLOAK_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:-living-voices-dev-edge-secret}
       SPRING_DATA_REDIS_HOST: redis
@@ -141,6 +143,7 @@ services:
       RECORDING_SERVICE_URL: http://recording-service:9001
       TRANSCRIPTION_SERVICE_URL: http://transcription-service:9002
       DICTIONARY_SERVICE_URL: http://dictionary-service:9003
+      NOTIFICATION_SERVICE_URL: http://notification-service:9004
     ports:
       - "9000:9000"
     healthcheck:

@@ -3,6 +3,8 @@ import io
 import os
 import runpy
 import time
+import subprocess
+import sys
 import wave
 from pathlib import Path
 
@@ -18,6 +20,55 @@ expect = helpers["expect"]
 EDGE = "http://localhost:9000"
 RECORDINGS = f"{EDGE}/recording/recordings"
 WORK = f"{EDGE}/transcription/work"
+
+
+VERIFY_COMPOSE = sys.argv[1:2] == ["--compose"]
+
+
+def verify_notification(recording_id, notification_type):
+    if not VERIFY_COMPOSE:
+        return
+
+    query = (
+        "SELECT count(*) FROM notification "
+        f"WHERE recording_id = {int(recording_id)} "
+        f"AND notification_type = '{notification_type}';"
+    )
+
+    command = [
+        "docker", "compose",
+        "-f", "docker/docker-compose.yml",
+        *sys.argv[2:],
+        "exec", "-T", "postgres",
+        "psql", "-U", "user", "-d", "notification",
+        "-qAt", "-v", "ON_ERROR_STOP=1",
+        "-c", query
+    ]
+
+    for attempt in range(10):
+        result = subprocess.check_output(
+            command, text=True, timeout=10
+        ).strip()
+
+        if result == "1":
+            print(
+                f"{notification_type} notification "
+                f"for recording {recording_id}: PASS"
+            )
+            return
+
+        if result != "0":
+            raise SystemExit(
+                f"Unexpected notification count: {result}"
+            )
+
+        time.sleep(1)
+
+    raise SystemExit(
+        f"Missing {notification_type} notification "
+        f"for recording {recording_id}"
+    )
+
 
 def csrf(session):
     token = session.cookies.get(
@@ -36,6 +87,18 @@ with requests.Session() as committee, \
     sign_in(committee, "committee1")
     sign_in(transcriber, "transcriber1")
     sign_in(translator, "translator1")
+
+    if VERIFY_COMPOSE:
+        expect(
+            committee.get(
+                f"{EDGE}/notification/whoami",
+                timeout=10,
+                allow_redirects=False
+            ),
+            200,
+            "Notification Service through Edge"
+        ).json()
+
 
     audio = io.BytesIO()
 
@@ -90,6 +153,8 @@ with requests.Session() as committee, \
 
     print("RabbitMQ work creation: PASS")
 
+    verify_notification(recording_id, "TRANSCRIPTION")
+
     work_url = f"{WORK}/{work['id']}"
 
     expect(
@@ -124,6 +189,8 @@ with requests.Session() as committee, \
         200,
         "Submit transcription"
     )
+
+    verify_notification(recording_id, "TRANSLATION")
 
     expect(
         translator.post(

@@ -1,0 +1,3 @@
+2026-12-11T06:50:25.701Z  INFO 1 --- [dictionary-service] [nio-9003-exec-6] c.l.d.entry.RecordingAccess              : Recording circuit breaker state transition: State transition from CLOSED to OPEN
+2026-12-11T06:50:41.891Z  INFO 1 --- [dictionary-service] [io-9003-exec-10] c.l.d.entry.RecordingAccess              : Recording circuit breaker state transition: State transition from OPEN to HALF_OPEN
+2026-12-11T06:50:42.478Z  INFO 1 --- [dictionary-service] [nio-9003-exec-1] c.l.d.entry.RecordingAccess              : Recording circuit breaker state transition: State transition from HALF_OPEN to CLOSED

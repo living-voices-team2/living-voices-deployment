@@ -1,6 +1,12 @@
 allow_k8s_contexts('living-voices')
 
-apps = ['recording-service', 'transcription-service', 'dictionary-service', 'edge-service']
+apps = [
+    'recording-service',
+    'transcription-service',
+    'dictionary-service',
+    'notification-service',
+    'edge-service'
+]
 for app in apps:
     repo = '../' + app
     custom_build(

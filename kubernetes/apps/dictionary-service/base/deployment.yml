@@ -38,7 +38,7 @@ spec:
               value: "http://recording-service"
           resources:
             requests: {cpu: 100m, memory: 256Mi}
-            limits: {memory: 700Mi}
+            limits: {cpu: "1", memory: 700Mi}
           startupProbe:
             httpGet: {path: /actuator/health/liveness, port: http}
             periodSeconds: 5

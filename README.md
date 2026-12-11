@@ -43,6 +43,7 @@ Clone these repositories into the same parent directory:
 - recording-service
 - transcription-service
 - dictionary-service
+- notification-service
 
 From the deployment repository root, run:
 
@@ -67,6 +68,7 @@ Verify gateway health:
 | Recording | recording-service | 9001 |
 | Transcription | transcription-service | 9002 |
 | Dictionary | dictionary-service | 9003 |
+| Notification | notification-service | 9004 |
 
 Business service requests are routed through Edge.
 
@@ -86,7 +88,9 @@ and checks:
 - Keycloak authentication
 - CSRF protection
 - Recording registration with audio
-- RabbitMQ work creation
+- RabbitMQ work creation through Notification Service
+- Notification Service routing through Edge
+- Transcription and translation notification persistence
 - Transcription claiming and submission
 - Translation claiming and submission
 - Dictionary creation, retrieval, and search
@@ -96,13 +100,26 @@ Expected final output:
 
     ===== ALL INTEGRATION CHECKS PASSED =====
 
-All 26 checks passed in both an existing environment and a
-fresh environment using previously built application images.
+All 29 checks passed in the existing Docker Compose environment
+with Notification Service integrated.
+
+The earlier 26-check workflow also passed in a fresh environment
+using previously built application images.
+
+Existing PostgreSQL installations created before Notification Service
+was added may require creating the notification database manually.
+Fresh installations create it automatically.
 
 ### Current Limitations
 
-Notification Service is not yet included.
-Recording and Transcription communicate directly through RabbitMQ.
+Recording Service publishes RecordingRegistered to RabbitMQ.
+Notification Service creates a transcription notification and
+publishes TranscriptionRequested to Transcription Service.
+When transcription is completed, Transcription Service publishes
+TranscriptionCompleted and Notification Service stores a translation notification.
+
+Notifications are persisted in PostgreSQL; individual message
+delivery is not implemented.
 
 The verification script inserts a development language fixture
 because recording registration requires an existing language ID.
@@ -134,12 +151,14 @@ The following databases are initialized automatically on a fresh PostgreSQL data
 - recording
 - transcription
 - dictionary
+- notification
 
 Connection URLs:
 
     jdbc:postgresql://localhost:5432/recording
     jdbc:postgresql://localhost:5432/transcription
     jdbc:postgresql://localhost:5432/dictionary
+    jdbc:postgresql://localhost:5432/notification
 
 ### Redis
 

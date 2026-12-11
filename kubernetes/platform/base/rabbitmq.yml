@@ -24,6 +24,7 @@ spec:
                 secretKeyRef: {name: platform-credentials, key: rabbitmq-password}
           resources:
             requests: {cpu: 100m, memory: 256Mi}
+            limits: {cpu: "1", memory: 768Mi}
           readinessProbe:
             tcpSocket: {port: amqp}
             periodSeconds: 5

@@ -6,3 +6,4 @@ resources:
   - ../../apps/recording-service/overlays/development
   - ../../apps/transcription-service/overlays/development
   - ../../apps/dictionary-service/overlays/development
+  - ../../apps/notification-service/overlays/development

@@ -23,10 +23,12 @@ WORK = f"{EDGE}/transcription/work"
 
 
 VERIFY_COMPOSE = sys.argv[1:2] == ["--compose"]
+VERIFY_KUBERNETES = sys.argv[1:2] == ["--kubernetes"]
+VERIFY_NOTIFICATIONS = VERIFY_COMPOSE or VERIFY_KUBERNETES
 
 
 def verify_notification(recording_id, notification_type):
-    if not VERIFY_COMPOSE:
+    if not VERIFY_NOTIFICATIONS:
         return
 
     query = (
@@ -44,6 +46,15 @@ def verify_notification(recording_id, notification_type):
         "-qAt", "-v", "ON_ERROR_STOP=1",
         "-c", query
     ]
+
+    if VERIFY_KUBERNETES:
+        command = [
+            "kubectl", "--context", "living-voices",
+            "exec", "deployment/postgres", "--",
+            "psql", "-U", "user", "-d", "notification",
+            "-qAt", "-v", "ON_ERROR_STOP=1",
+            "-c", query
+        ]
 
     for attempt in range(10):
         result = subprocess.check_output(
@@ -88,7 +99,7 @@ with requests.Session() as committee, \
     sign_in(transcriber, "transcriber1")
     sign_in(translator, "translator1")
 
-    if VERIFY_COMPOSE:
+    if VERIFY_NOTIFICATIONS:
         expect(
             committee.get(
                 f"{EDGE}/notification/whoami",

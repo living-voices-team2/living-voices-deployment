@@ -1,0 +1,22 @@
+
+===== transcription-service =====
+Sign in as transcriber1: 200
+Deleting pod: transcription-service-7545f4d64-6wrnq
+pod "transcription-service-7545f4d64-6wrnq" deleted from default namespace
+Replacement: transcription-service-7545f4d64-z5qp8
+Time until ready: 11.0 seconds
+Status codes: {'200': 62}
+Total requests: 62
+Successful requests: 62
+Failed requests: 0
+
+===== dictionary-service =====
+Sign in as learner1: 200
+Deleting pod: dictionary-service-58c89f84f4-v9jtp
+pod "dictionary-service-58c89f84f4-v9jtp" deleted from default namespace
+Replacement: dictionary-service-58c89f84f4-4hqbz
+Time until ready: 10.99 seconds
+Status codes: {'200': 65}
+Total requests: 65
+Successful requests: 65
+Failed requests: 0

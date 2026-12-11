@@ -1,0 +1,27 @@
+name: Validate Kubernetes manifests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install kubeconform
+        run: |
+          curl -fsSL https://github.com/yannh/kubeconform/releases/latest/download/kubeconform-linux-amd64.tar.gz | tar xz
+
+      - name: Validate Kubernetes environments
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          for env in kubernetes/environments/*/; do
+            echo "Validating $env"
+            kubectl kustomize "$env" | ./kubeconform -strict -summary
+          done

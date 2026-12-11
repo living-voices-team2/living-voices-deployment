@@ -1,0 +1,8 @@
+Preflight: 200 OK
+START: 60-second load test
+Duration: 60.18
+Status codes: {'200': 2185}
+Total requests: 2185
+Successful requests: 2185
+Failed requests: 0
+Success rate: 100.0 %

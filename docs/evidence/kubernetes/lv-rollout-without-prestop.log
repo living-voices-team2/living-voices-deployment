@@ -1,0 +1,8 @@
+Preflight: 200 OK
+START: 60-second load test
+Duration: 60.06
+Status codes: {'200': 2152, 'CONNECTION_ERROR': 16}
+Total requests: 2168
+Successful requests: 2152
+Failed requests: 16
+Success rate: 99.26 %

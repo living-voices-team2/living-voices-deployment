@@ -1,0 +1,35 @@
+===== PREPARE DEVELOPMENT LANGUAGE =====
+Language ID: 1
+===== RECORDING AND DICTIONARY =====
+Sign in as committee1: 200
+Sign in as learner1: 200
+Write without CSRF header: 403
+Create recording through Edge: 201
+Create dictionary entry through Edge: 201
+Read permitted entry: 200
+Search permitted entries: 200
+Revoke recording consent through Edge: 200
+Read after revocation: 404
+Search after revocation: 200
+Write after revocation: 403
+===== TRANSCRIPTION AND TRANSLATION =====
+Sign in as committee1: 200
+Sign in as transcriber1: 200
+Sign in as translator1: 200
+Notification Service through Edge: 200
+Create recording through Edge: 201
+RabbitMQ work creation: PASS
+TRANSCRIPTION notification for recording 10: PASS
+Reject premature translation: 409
+Claim transcription: 200
+Submit transcription: 200
+TRANSLATION notification for recording 10: PASS
+Claim translation: 200
+Submit translation: 200
+Retrieve completed work: 200
+Verify saved content: PASS
+Revoke consent: 200
+Deny transcriber after revocation: 403
+Deny translator after revocation: 403
+ALL TRANSCRIPTION INTEGRATION CHECKS PASSED
+===== ALL KUBERNETES INTEGRATION CHECKS PASSED =====
